@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barbier | Assistant virtuel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #14213d;
+    --ink-soft: #2b3a5c;
+    --red: #b3262d;
+    --blue: #1f4b8f;
+    --paper: #ffffff;
+    --bg: #e4e8ee;
+    --bubble-bot: #eef1f6;
+    --line: #d5dae3;
+    --muted: #5c6a85;
+    --focus: #1f4b8f;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 440px;
+    height: min(760px, calc(100vh - 40px));
+    height: min(760px, calc(100dvh - 40px));
+    background: var(--paper);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 50px rgba(20, 33, 61, 0.18);
+  }
+
+  .pole {
+    height: 8px;
+    flex: none;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--red) 0 10px,
+      #ffffff 10px 20px,
+      var(--blue) 20px 30px,
+      #ffffff 30px 40px
+    );
+    background-size: 56.57px 56.57px;
+  }
+
+  .app.busy .pole { animation: spin 1s linear infinite; }
+
+  @keyframes spin {
+    to { background-position: 56.57px 0; }
+  }
+
+  header {
+    flex: none;
+    background: var(--ink);
+    color: #fff;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .mark {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--ink);
+    border: 3px solid var(--red);
+  }
+
+  .id { flex: 1; min-width: 0; }
+
+  .name {
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  .status {
+    font-size: 13px;
+    color: #c4cde0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3ecf8e;
+    flex: none;
+  }
+
+  .tools { display: flex; gap: 6px; }
+
+  .tool {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 38px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .tool:hover { background: rgba(255, 255, 255, 0.12); }
+
+  .tool[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+  .notice {
+    flex: none;
+    background: #f7f1e1;
+    border-bottom: 1px solid #e6d9b3;
+    padding: 12px 18px;
+    font-size: 14px;
+    color: #4a3e14;
+  }
+
+  .notice[hidden] { display: none; }
+
+  .notice p { margin: 0 0 10px; }
+
+  .notice-actions { display: flex; gap: 14px; align-items: center; }
+
+  .accept {
+    appearance: none;
+    border: 0;
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .accept:hover { background: var(--ink-soft); }
+
+  .notice a { color: #4a3e14; font-size: 14px; }
+
+  .log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .row { display: flex; flex-direction: column; max-width: 84%; }
+  .row.user { align-self: flex-end; align-items: flex-end; }
+  .row.bot { align-self: flex-start; align-items: flex-start; }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .user .bubble {
+    background: var(--ink);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .bot .bubble {
+    background: var(--bubble-bot);
+    border-bottom-left-radius: 4px;
+  }
+
+  .bot.error .bubble {
+    background: #fbeaea;
+    border: 1px solid #efc4c4;
+    color: #6e1a1f;
+  }
+
+  .time {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+    padding: 0 4px;
+  }
+
+  .retry {
+    appearance: none;
+    border: 1px solid var(--red);
+    background: #fff;
+    color: var(--red);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-top: 8px;
+    cursor: pointer;
+  }
+
+  .retry:hover { background: #fbeaea; }
+
+  .typing .bubble { display: flex; gap: 5px; padding: 14px 16px; }
+
+  .typing i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: blink 1.2s infinite ease-in-out;
+  }
+
+  .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .typing i:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+  }
+
+  .chips {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 0 18px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar { display: none; }
+
+  .chip {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .chip:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+  .chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  form {
+    flex: none;
+    border-top: 1px solid var(--line);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .field { flex: 1; position: relative; }
+
+  textarea {
+    width: 100%;
+    resize: none;
+    font: inherit;
+    color: var(--ink);
+    background: #f6f8fb;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 14px;
+    max-height: 120px;
+    min-height: 46px;
+    line-height: 1.4;
+  }
+
+  textarea::placeholder { color: #8a95ab; }
+
+  textarea:disabled { background: #eceff4; cursor: not-allowed; }
+
+  .count {
+    position: absolute;
+    right: 10px;
+    bottom: -16px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .count.warn { color: var(--red); }
+
+  .send {
+    appearance: none;
+    border: 0;
+    background: var(--red);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .send:hover:not(:disabled) { background: #9a1f25; }
+  .send:disabled { background: #c9a2a5; cursor: not-allowed; }
+
+  button:focus-visible,
+  textarea:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .foot {
+    flex: none;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 14px 10px;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 0; }
+    .app { height: 100vh; height: 100dvh; max-width: none; border-radius: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app.busy .pole { animation: none; }
+    .typing i { animation: none; opacity: 0.6; }
+    .log { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="pole" aria-hidden="true"></div>
+
+  <header>
+    <div class="mark" aria-hidden="true">Z</div>
+    <div class="id">
+      <div class="name">Barbier</div>
+      <div class="status"><span class="dot" aria-hidden="true"></span><span id="status"></span></div>
+    </div>
+    <div class="tools">
+      <button class="tool" id="lang" type="button" aria-pressed="false"></button>
+      <button class="tool" id="reset" type="button"></button>
+    </div>
+  </header>
+
+  <section class="notice" id="notice" aria-labelledby="notice-text">
+    <p id="notice-text"></p>
+    <div class="notice-actions">
+      <button class="accept" id="accept" type="button"></button>
+      <a href="#" id="policy"></a>
+    </div>
+  </section>
+
+  <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+  <div class="chips" id="chips"></div>
+
+  <form id="form" autocomplete="off">
+    <div class="field">
+      <label for="input" class="sr" style="position:absolute;left:-9999px"></label>
+      <textarea id="input" rows="1" maxlength="300"></textarea>
+      <span class="count" id="count" aria-hidden="true"></span>
+    </div>
+    <button class="send" id="send" type="submit"></button>
+  </form>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var ENDPOINT = "http://localhost:5678/webhook/atendimento";
+  var TIMEOUT_MS = 120000;
+  var MAX_LEN = 300;
+
+  var TEXT = {
+    fr: {
+      status: "Répond en quelques secondes",
+      placeholder: "Écrivez votre message",
+      send: "Envoyer",
+      reset: "Nouvelle conversation",
+      greeting: "Bonjour! Je suis l'assistante virtuelle. Je peux vous renseigner sur nos services, nos prix et nos heures d'ouverture.",
+      notice: "Vos messages sont traités uniquement pour répondre à vos questions. Ne partagez pas de renseignements sensibles. Pour toute question sur vos renseignements personnels, communiquez avec nous.",
+      accept: "J'ai compris",
+      policy: "Politique de confidentialité",
+      error: "Le message n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
+      timeout: "La réponse prend plus de temps que prévu. Réessayez dans un instant.",
+      retry: "Réessayer",
+      tooLong: "Message limité à " + MAX_LEN + " caractères.",
+      foot: "Assistant virtuel. Pour réserver, appelez le (514) 555-0123.",
+
+      chips: [
+        ["Prix", "Quels sont vos prix ?"],
+        ["Heures d'ouverture", "Quelles sont vos heures d'ouverture ?"],
+        ["Adresse", "Où êtes-vous situés ?"],
+        ["Paiement", "Quels modes de paiement acceptez-vous ?"]
+      ],
+      lang: "EN"
+    },
+    en: {
+      status: "Replies in a few seconds",
+      placeholder: "Type your message",
+      send: "Send",
+      reset: "New conversation",
+      greeting: "Hello! I'm the virtual assistant. I can help with our services, prices and opening hours.",
+      notice: "Your messages are used only to answer your questions. Please do not share sensitive information. For any question about your personal information, contact us.",
+      accept: "I understand",
+      policy: "Privacy policy",
+      error: "Your message could not be sent. Check your connection and try again.",
+      timeout: "The reply is taking longer than expected. Try again in a moment.",
+      retry: "Try again",
+      tooLong: "Messages are limited to " + MAX_LEN + " characters.",
+      foot: "Virtual assistant. To book, call (514) 555-0123.",
+      chips: [
+        ["Prices", "What are your prices?"],
+        ["Opening hours", "What are your opening hours?"],
+        ["Address", "Where are you located?"],
+        ["Payment", "What payment methods do you accept?"]
+      ],
+      lang: "FR"
+    }
+  };
+
+  var el = {
+    app: document.getElementById("app"),
+    log: document.getElementById("log"),
+    form: document.getElementById("form"),
+    input: document.getElementById("input"),
+    send: document.getElementById("send"),
+    count: document.getElementById("count"),
+    chips: document.getElementById("chips"),
+    notice: document.getElementById("notice"),
+    noticeText: document.getElementById("notice-text"),
+    accept: document.getElementById("accept"),
+    policy: document.getElementById("policy"),
+    lang: document.getElementById("lang"),
+    reset: document.getElementById("reset"),
+    status: document.getElementById("status"),
+    foot: document.getElementById("foot"),
+    label: document.querySelector("label[for=input]")
+  };
+
+  var lang = "fr";
+  var consent = false;
+  var busy = false;
+  var session = newId();
+  var state = {};
+  var lastMessage = "";
+
+  function newId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function t() { return TEXT[lang]; }
+
+  function clock() {
+    return new Date().toLocaleTimeString(lang === "fr" ? "fr-CA" : "en-CA", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function scrollDown() { el.log.scrollTop = el.log.scrollHeight; }
+
+  function addMessage(text, who, options) {
+    options = options || {};
+    var row = document.createElement("div");
+    row.className = "row " + who + (options.error ? " error" : "");
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    if (options.retry) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "retry";
+      btn.textContent = t().retry;
+      btn.addEventListener("click", function () {
+        row.remove();
+        deliver(options.retry, true);
+      });
+      row.appendChild(btn);
+    }
+
+    var time = document.createElement("div");
+    time.className = "time";
+    time.textContent = clock();
+    row.appendChild(time);
+
+    el.log.appendChild(row);
+    scrollDown();
+    return row;
+  }
+
+  function showTyping() {
+    var row = document.createElement("div");
+    row.className = "row bot typing";
+    row.setAttribute("aria-label", "…");
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    for (var i = 0; i < 3; i++) bubble.appendChild(document.createElement("i"));
+    row.appendChild(bubble);
+    el.log.appendChild(row);
+    scrollDown();
+    return row;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    el.app.classList.toggle("busy", value);
+    refreshControls();
+  }
+
+  function refreshControls() {
+    var locked = !consent || busy;
+    el.input.disabled = !consent;
+    el.send.disabled = locked || !el.input.value.trim();
+    Array.prototype.forEach.call(el.chips.children, function (chip) { chip.disabled = locked; });
+  }
+
+  function renderChips() {
+    el.chips.textContent = "";
+    t().chips.forEach(function (pair) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = pair[0];
+      chip.addEventListener("click", function () {
+        if (!consent || busy) return;
+        deliver(pair[1], false);
+      });
+      el.chips.appendChild(chip);
+    });
+  }
+
+  function applyLanguage() {
+    var s = t();
+    document.documentElement.lang = lang;
+    el.status.textContent = s.status;
+    el.input.placeholder = s.placeholder;
+    el.label.textContent = s.placeholder;
+    el.send.textContent = s.send;
+    el.reset.textContent = s.reset;
+    el.noticeText.textContent = s.notice;
+    el.accept.textContent = s.accept;
+    el.policy.textContent = s.policy;
+    el.foot.textContent = s.foot;
+    el.lang.textContent = s.lang;
+    el.lang.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+    el.lang.setAttribute("aria-label", lang === "fr" ? "Switch to English" : "Passer en français");
+    renderChips();
+    refreshControls();
+  }
+
+  function updateCount() {
+    var n = el.input.value.length;
+    el.count.textContent = n > MAX_LEN - 60 ? n + "/" + MAX_LEN : "";
+    el.count.classList.toggle("warn", n >= MAX_LEN);
+  }
+
+  function resizeInput() {
+    el.input.style.height = "auto";
+    el.input.style.height = Math.min(el.input.scrollHeight, 120) + "px";
+  }
+
+  function startConversation() {
+    el.log.textContent = "";
+    state = {};
+    session = newId();
+    addMessage(t().greeting, "bot");
+  }
+
+  function deliver(text, isRetry) {
+    var message = String(text).trim().slice(0, MAX_LEN);
+    if (!message || busy) return;
+    lastMessage = message;
+
+    if (!isRetry) addMessage(message, "user");
+    el.input.value = "";
+    resizeInput();
+    updateCount();
+    setBusy(true);
+
+    var typing = showTyping();
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ sessaoId: session, mensagem: message, estado: state, idioma: lang }),
+      signal: controller.signal
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("http " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var reply = data && typeof data.resposta === "string" ? data.resposta.trim() : "";
+        if (!reply) throw new Error("empty");
+        if (data.estado && typeof data.estado === "object") state = data.estado;
+        typing.remove();
+        addMessage(reply, "bot");
+      })
+      .catch(function (err) {
+        typing.remove();
+        var timedOut = err && err.name === "AbortError";
+        addMessage(timedOut ? t().timeout : t().error, "bot", { error: true, retry: message });
+      })
+      .then(function () {
+        clearTimeout(timer);
+        setBusy(false);
+        if (consent) el.input.focus();
+      });
+  }
+
+  el.form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!consent || busy) return;
+    var value = el.input.value.trim();
+    if (!value) return;
+    deliver(value, false);
+  });
+
+  el.input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      el.form.requestSubmit();
+    }
+  });
+
+  el.input.addEventListener("input", function () {
+    resizeInput();
+    updateCount();
+    refreshControls();
+  });
+
+  el.accept.addEventListener("click", function () {
+    consent = true;
+    el.notice.hidden = true;
+    refreshControls();
+    el.input.focus();
+  });
+
+  el.policy.addEventListener("click", function (e) { e.preventDefault(); });
+
+  el.lang.addEventListener("click", function () {
+    lang = lang === "fr" ? "en" : "fr";
+    applyLanguage();
+    startConversation();
+  });
+
+  el.reset.addEventListener("click", function () {
+    if (busy) return;
+    startConversation();
+    if (consent) el.input.focus();
+  });
+
+  applyLanguage();
+  startConversation();
+})();
+</script>
+</body>
+</html>
