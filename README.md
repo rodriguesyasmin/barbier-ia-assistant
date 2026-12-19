@@ -227,5 +227,5 @@ Distribué sous licence [MIT](LICENSE).
 ---
 
 <p align="center">
-  Développé avec passion et curiosité pour l'intelligence artificielle.
+  YOR
 </p>
